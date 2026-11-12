@@ -36,6 +36,9 @@
          }
       },
       "clipboard": {
+         "preferences": {
+            "monitoring": true
+         },
          "entrypoints": {
             "history": {
                "shortcut": "control+shift+V"
@@ -78,6 +81,12 @@
             ]
          },
          "entrypoints": {
+            "scripts.record-region.sh": {
+               "alias": "sc"
+            },
+            "scripts.snap-region.sh": {
+               "alias": "ss"
+            },
             "toggle-lid-sleep.sh": {
                "enabled": true
             }
