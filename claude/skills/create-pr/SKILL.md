@@ -1,12 +1,12 @@
 ---
 name: create-pr
-description: Create a GitHub pull request for the current branch with gh, with a conventional-commit title and a short PROBLEM / CAUSE / SOLUTION / QA body. Use when the user asks to create, open, raise, make or spin up a PR or pull request, push the branch up as a PR, or write the body for a new PR.
+description: Create a GitHub pull request for the current branch with gh, with a conventional-commit title and a short PROBLEM / CAUSE / SOLUTION / QA body. Use when the user asks to create, open, raise, make or spin up a PR or pull request, push the branch up as a PR, or write, rewrite or update the body of a new or existing PR, including when a later change means the body no longer matches the diff.
 user-invocable: false
 ---
 
 # Create PR
 
-Open a pull request with `gh pr create`, using the title format and body template below.
+Open a pull request with `gh pr create`, using the title format and body template below. The same template applies when updating an existing PR's body. It takes precedence over any PR body prose style in the repo's AGENTS.md or CLAUDE.md.
 
 ## Which thread
 
@@ -23,6 +23,10 @@ If the user names a thread, or asks for another or a new thread, use the herdr-m
 5. Write the body into a file in the session scratchpad. Passing it with `--body-file` keeps backticks and markdown away from the shell.
 6. Run `gh pr create --title "<title>" --body-file <file>` with a `--label` flag for each label from the Labels section below. If the repo's AGENTS.md or CLAUDE.md sets more PR rules, such as draft status, assignee or labels, add those flags.
 7. Reply with the PR URL.
+
+## Updating an existing PR
+
+When the PR already exists, skip creating the branch and the PR. Work out what the branch does now with step 3, then write the whole body again from the matching template (default or shape work), even if the old body used a different format. Run `gh pr edit <number> --body-file <file>`, and add any missing labels from the Labels section with `--add-label`. Push any unpushed commits, but ask before committing anything that isn't committed yet. When prompting another thread to update its PR body, tell it to use this skill's template.
 
 ## Title
 
@@ -47,7 +51,11 @@ Most PRs get one of `feature`, `bug` or `refactor`, plus any of the other three 
 
 ## Body
 
-Keep it short. A reviewer should be able to read the whole body in under a minute. Each section gets one to three sentences. The diff carries the detail.
+Keep it short. A reviewer should be able to read the whole body in under a minute. The diff carries the detail.
+
+Break each section into short paragraphs with a blank line between them, so it never reads as one block of text. Give each paragraph one idea in one or two sentences. A section with one idea is one paragraph.
+
+Before you finish, read each sentence and ask what the reviewer loses without it. If the answer is nothing, cut it. Splitting a section into paragraphs is never a reason to add sentences.
 
 - Don't restate the title.
 - Don't walk through the changes file by file or commit by commit.
@@ -72,3 +80,40 @@ Keep it short. A reviewer should be able to read the whole body in under a minut
 ```
 
 Leave the QA section for the user. If there is a lot to QA, add checkboxes that list what to check, so the user has a guide.
+
+### Shape work
+
+Use this template instead when the PR is one part of a shape: a planned series of PRs that builds one feature. A PR is shape work when the user says so, when its branch appears in a shape's `plan.md` in the Obsidian vault (`/Users/etao/.claude/local/Cycle <N>/<shape>/plan.md`), or when it stacks on another PR from the same series. A part of a feature usually has no broken behaviour and no root cause, so PROBLEM and CAUSE don't fit it.
+
+```markdown
+### SHAPE
+
+[What the whole shape delivers, as a short summary of its requirements]
+
+### WHAT
+
+[What this PR adds or changes, described on its own terms]
+
+### WHERE IT FITS
+
+[Part N of M for <shape name>. What it uses from earlier parts, and what later parts build on it]
+
+### QA
+
+[Leave for the user to fill in]
+```
+
+- SHAPE says what the finished shape gives users, taken from the shape's `plan.md`, `brain dump.md` and any linked shape doc. Every PR in the series uses the same SHAPE text, so write it once and reuse it.
+- WHAT says what this PR adds or changes. Put each change in its own paragraph.
+- WHERE IT FITS has one paragraph for what this part uses from earlier parts and one for what later parts build on it. Name earlier and later parts by what they do, not by PR number. PR numbers already appear in GitHub's base branch and stack, and they change if the series is split again.
+- If a part has no visible effect on its own, say so in WHAT ("Nothing uses it yet") so the reviewer doesn't look for one.
+
+## Footer
+
+End every body, from either template, with this line after the QA section and a blank line:
+
+```markdown
+*Ghost Written By <Model Name>*
+```
+
+Replace `<Model Name>` with the name of the model writing the body, such as `Claude Opus 5.5`. Keep the asterisks so GitHub renders the line in italics. Use this footer in place of any other attribution line, such as "Generated with Claude Code". When you rewrite an existing body, replace its old attribution line with this one.

@@ -1,13 +1,28 @@
 ---
 name: visual-qa
-description: Decide whether a branch's changes are visible in the UI and, if so, drive a browser through before/after screenshots (or GIFs for interactions) at a user-specified URL, then build a self-contained HTML comparison report. Use when the user asks to "visual qa", "qa the visuals", "check how this looks", "screenshot before and after", "show me the before and after", "did this change render correctly", "record a gif of this flow", or runs /visual-qa. Do NOT use for branch-switching QA setup alone (that is worktree-qa) or for non-visual changes.
+description: Run any browser QA of a branch and hand back a self-contained HTML report with the screenshots. Two modes. Checklist mode works through a PR's QA items (or steps the user lists), records pass/fail for each with screenshots, and needs no visual change. Compare mode captures before/after screenshots (or GIFs) of a UI change on the branch and on master. Use whenever the user asks to "qa", "do the qa items", "complete the qa items", "browser qa", "test it in the browser", "check it works in the browser", "visual qa", "qa the visuals", "check how this looks", "screenshot before and after", "show me the before and after", "did this change render correctly", "record a gif of this flow", or runs /visual-qa. Not for benchmarks or test-suite runs with no browser step.
 ---
 
 # Visual QA
 
-Prove a branch's UI change with evidence: capture the same screens on the feature branch and on the base branch, and hand back one HTML report.
+Prove a branch's behaviour in the browser with evidence, and hand back one HTML report. Every QA run ends with that report, including runs where every item passes and runs that only partly finished. A chat summary on its own is not a finished QA.
 
-Base URL and scope come from the user. Never guess a URL — ask.
+## Pick the mode
+
+- **Checklist mode.** The user asks to do the QA items, test something in the browser, or check that a change works. The change may be a permission, a perf fix or anything else with no visual difference. Skip Phase 0 and Phase 4 and follow "Checklist mode" below.
+- **Compare mode.** The user asks how a change looks, or for before/after. Run Phases 0 to 6.
+
+If the request is ambiguous, use checklist mode. It needs no branch swap.
+
+## Where to QA
+
+Run the puma-dev check from `~/.local/share/agent-logins/puma-dev.md` in the current worktree. If it prints `puma-dev: https://<name>.test`, QA there and log in with the `local-login` skill. Otherwise take the base URL from the user. Never guess a URL.
+
+## Screenshots
+
+Always pass `filePath` to `take_screenshot`, pointing into the run directory. A screenshot taken without `filePath` stays in the transcript and can't go in the report.
+
+Run directory: `tmp/visual-qa/<timestamp>/` inside the repo (gitignored). Fall back to the session scratchpad if `tmp/` is not ignored.
 
 ## Phase 0 — Gate: is this change even visual?
 
@@ -17,7 +32,7 @@ bash scripts/detect_visual_changes.sh master
 
 Act on the verdict:
 
-- **not visual** — say so, name the changed files, and stop. Do not screenshot to look thorough.
+- **not visual** — say so, name the changed files, and offer checklist mode instead. Do not build a before/after report of identical screens.
 - **possibly visual** — read the MAYBE files. A helper that returns markup or a controller that swaps a template or flash is visual; one that changes an ivar consumed by an unchanged partial usually is not. Decide, state the reasoning in one line, then continue or stop.
 - **visual** — continue.
 
@@ -35,7 +50,9 @@ The URL is served by exactly one working copy. Switching *that* copy's branch is
 
 Confirm the resolved directory with the user before touching any branch.
 
-If the serving checkout is **not** the directory you are working in, the feature branch cannot be checked out in both places at once. Invoke the `worktree-qa` skill to do the swap — it parks the current worktree on `temporary` and checks the feature branch out in `~/dev/payaus`. Do not reimplement that dance here.
+If the current worktree passed the puma-dev check, it is the serving checkout. Flip its own branch and skip the swap below.
+
+If the serving checkout is a different directory (the dev box serves `~/dev/payaus`), a branch can't be checked out in both places at once. Park the current worktree on a new branch with `git switch -c qa-park-$(basename "$PWD")`, never a detached HEAD. Then check the feature branch out in the serving checkout. Phase 5 reverses both steps.
 
 Record, before changing anything:
 
@@ -59,8 +76,6 @@ Default to stills. A GIF costs 3–6 captures and a lot more report weight.
 ## Phase 3 — Capture AFTER (feature branch)
 
 The serving checkout is already on the feature branch, so capture this side first.
-
-Run directory: `tmp/visual-qa/<timestamp>/` inside the repo (gitignored). Fall back to the session scratchpad if `tmp/` is not ignored.
 
 Use the chrome-devtools MCP tools:
 
@@ -100,7 +115,7 @@ bash scripts/wait_for_app.sh "<base_url>" 180
 git -C "$SERVING_DIR" branch --show-current
 ```
 
-If `worktree-qa` performed the swap in Phase 1, run its "Ending QA" steps to put `~/dev/payaus` back on `master` and the worktree back on the feature branch.
+If Phase 1 parked the current worktree, put the serving checkout back on `master`, switch the worktree back to the feature branch, and delete the `qa-park-*` branch.
 
 ## Phase 6 — Build the report
 
@@ -146,6 +161,49 @@ The builder embeds every image as a data URI, so the report is a single portable
 Keep it minimal — the report is evidence, not a writeup. `summary` is one sentence. `note` is one line per screen, describing what to look at. `notes` records the capture conditions so the reader can trust the pair.
 
 Finally, report to the user in chat: the report path, and anything the screenshots did **not** cover.
+
+## Checklist mode
+
+Use this mode for a PR's QA items or any browser check that has no before/after. It needs no visual-change gate and no master baseline, so the branch never moves.
+
+1. **List the items.** Take them from the PR body's QA checkboxes (`gh pr view --json body`) or from the user's message. Number them and confirm the list in one short message unless the user already named the items.
+2. **Set up.** Do the "Where to QA" check, log in, and `resize_page` to 1440x900. Create the run directory.
+3. **Run each item.** Do the steps in the browser. For each item, save at least one screenshot that shows the result (`take_screenshot` with `filePath`, named `<NN>-<slug>-<step>.png`). Take one per meaningful step when the result spans several screens, for example a picker opened and then a search result. When the evidence is not on screen (a network response, a console error, a count), say so in the item's `note`, and screenshot the closest visible state.
+4. **Record a status per item.** Use `pass`, `fail` or `blocked`. `blocked` means the item could not be run, for example a missing seed record or a login wall. Do not mark an item pass without a screenshot or a stated check behind it.
+5. **Clean up** test records you created, and stop any impersonation.
+6. **Build the report**, even when some items failed or were blocked:
+
+   ```bash
+   ruby scripts/build_report.rb <run_dir>/manifest.json
+   open <run_dir>/report.html
+   ```
+
+   ```json
+   {
+     "mode": "checklist",
+     "title": "Shift-creatable teams",
+     "branch": "perf/rosters-overview-shift-creatable-teams",
+     "url_base": "https://slot-2.test",
+     "summary": "Both QA items pass.",
+     "shots": [
+       {
+         "label": "1. An organisation admin can create a shift in any team",
+         "status": "pass",
+         "url": "/rosters_overview",
+         "note": "Shift saved in Team Leader (200). The picker lists all six teams.",
+         "images": [
+           { "caption": "Team picker", "path": "/abs/path/01-admin-picker.png" },
+           { "caption": "Saved shift", "path": "/abs/path/01-admin-saved.png" }
+         ]
+       }
+     ],
+     "notes": ["1440x900 viewport", "Logged in as Etao Admin, org 368532", "JS rebuilt before testing"]
+   }
+   ```
+
+   Image paths are absolute. `status` must be `pass`, `fail` or `blocked`, and the builder exits with an error on anything else. A shot can use `after` for a single image in place of `images`.
+
+7. **Reply in chat** with the report path on its own line, one line per item with its status, and anything the run did not cover.
 
 ## Gotchas
 

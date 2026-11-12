@@ -1,6 +1,6 @@
 ---
 name: herdr-management
-description: Launch and drive Claude sessions ("threads") inside herdr, the terminal workspace manager. Use whenever the user talks about launching, starting, spinning up or opening a new thread, session, agent, Claude, tab or workspace; sending a prompt to another thread; or opening a PR or branch in a thread ("open #63845 in slot-2", "check this PR out here"); or spinning up a new PR in another thread, which creates a new slot-N worktree and workspace for it.
+description: Launch and drive Claude sessions ("threads") inside herdr, the terminal workspace manager. Use whenever the user talks about launching, starting, spinning up or opening a new thread, session, agent, Claude, tab or workspace; sending a prompt to another thread; or opening a PR or branch in a thread ("open #63845 in slot-2", "check this PR out here", "checkout #63845 in this thread", "check out <PR link> in this thread"); or spinning up a new PR in another thread, which creates a new slot-N worktree and workspace for it. Also use whenever the user names a slot or thread for a piece of work ("spin up the work in slot 4", "do this in slot-3", "hand it to slot-2"): that work runs in that thread, not in this session.
 ---
 
 # Herdr session management
@@ -16,9 +16,10 @@ A "thread" is a Claude session in a herdr pane. The user names threads by the wo
 
 ## Scope
 
-- **In scope.** Launching new threads, sending prompts to threads, focusing threads, checking a PR branch out in a thread's directory, and creating a slot-N worktree for a new PR thread (see "Spinning up a PR in a new thread").
-- **Out of scope.** Removing or repairing git worktrees, creating any worktree other than a new slot-N, and freeing a branch that another worktree holds. Those belong to worktree management. Use the repo's worktree skill if there is one, or ask the user.
+- **In scope.** Launching new threads, sending prompts to threads, focusing threads, checking a PR branch out in a thread's directory (including freeing the branch from the worktree that holds it, see "Opening a PR"), and creating a slot-N worktree for a new PR thread (see "Spinning up a PR in a new thread").
+- **Out of scope.** Removing or repairing git worktrees and creating any worktree other than a new slot-N. Those belong to worktree management. Use the repo's worktree skill if there is one, or ask the user.
 - **Only work where the user can follow.** Every worktree Claude works in must be open in a herdr workspace. Never `cd` into another worktree from this session, use `EnterWorktree`, or start a subagent with `isolation: "worktree"`. Work in another checkout happens in that checkout's own thread.
+- **Work named for another thread runs in that thread.** When the user says to do or spin up work in slot-N or another thread, this session only orchestrates: set up the branch, start Claude there if none is running, and send the task. It doesn't edit code, run tests or commit in that checkout, even when the work was planned in this session. Put what this session found out (evidence, file paths, decisions, what's left) in the task prompt so the other thread doesn't redo it.
 - **A new thread always runs Claude.** Start it in the new pane right after creating it. See "Launching a new thread".
 - **No other defaults beyond the ones below.** Layout, labels, opening prompts, dependency installs and whether to wait on an agent all depend on what the user asks for. If the request doesn't say, do the minimum and don't invent a convention.
 
@@ -43,7 +44,12 @@ The PR opens in the current thread by default. That is the checkout this Claude 
 2. Find the target directory. For the current thread it is the repo root. For a named thread it is that agent's `cwd`.
 3. Run `git -C <dir> status --porcelain`. If there are uncommitted changes, stop and ask.
 4. Run `git -C <dir> fetch origin <branch>`, then `git -C <dir> switch <branch>`. If the branch only exists on the remote, use `git -C <dir> switch --track origin/<branch>`.
-5. If `switch` fails because another worktree has the branch checked out, report which worktree (`git worktree list`) and stop. Freeing it is worktree management.
+5. If another worktree has the branch checked out, move the branch here. Don't read or work on the branch from the other worktree instead. "Check it out in this thread" means the branch ends up in the target directory.
+   1. Find the holder with `git worktree list`.
+   2. Run `git -C <holder> status --porcelain`. If it has uncommitted changes, stop and ask. If a herdr agent with that `cwd` is `working`, tell the user before moving its branch.
+   3. Park the holder on a dummy branch at its current commit, so its files don't change: `git -C <holder> switch -C chore/park-<holder-name>-worktree`. Never leave it on a detached HEAD.
+   4. Run the `switch` from step 4 in the target directory.
+   5. Tell the user which worktree you parked and the dummy branch name.
 
 Don't stop the agent in a named thread to do this. If that agent is `working`, tell the user before switching its branch under it.
 
@@ -80,7 +86,7 @@ If the user didn't say which directory the new thread uses, ask. The one excepti
 
 When the user names a thread ("spin up a PR in slot-3"), do it in that thread and create nothing new:
 
-1. Resolve the thread to its agent and `cwd` (see "Reading state").
+1. Resolve the thread to its agent and `cwd` (see "Reading state"). If the workspace has no Claude agent, find its pane and directory with `herdr pane list` (match `workspace_id`), and start Claude there with `herdr agent start <name> --kind claude --pane <pane_id>` after the branch is set up.
 2. Run `git -C <dir> status --porcelain`. If there are uncommitted changes, stop and ask.
 3. If the agent is `working`, tell the user and stop. Don't switch a branch under it.
 4. Name the branch with the branch rules in the user's CLAUDE.md. If you can't tell the type or the ticket from the request, ask.
@@ -133,14 +139,21 @@ Don't pass `--wait` here. `/clear` never moves the agent to `working`, so `--wai
 
 ```bash
 herdr agent prompt <target> "<text>"                    # submit a prompt
-herdr agent prompt <target> "<text>" --wait --until idle --timeout <ms>
-herdr agent wait <target> --until idle --timeout <ms>
+herdr agent prompt <target> "<text>" --wait --until idle --until done --timeout <ms>
+herdr agent wait <target> --until idle --until done --timeout <ms>
 herdr agent read <target> --source recent --lines 200   # read its output
 herdr agent focus <target>
 herdr workspace focus <workspace_id>
 ```
 
 `<target>` is a pane id from `agent list`.
+
+Waiting on a thread:
+
+- A Claude agent that finishes a turn can report `done` instead of `idle`. Waiting with `--until idle` alone can then hang after the work has finished. Pass `--until` once per state. A comma-separated list is rejected.
+- `agent wait` called right after `agent prompt` returns at once, because the agent hasn't moved to `working` yet and already matches `idle`. Wait on the `prompt` call itself with `--wait`, or check that the agent reached `working` before waiting for it to stop.
+- A long `--wait` in the foreground blocks this session, and the user may cancel the call. Run long waits in the background. A cancelled call may already have delivered the prompt, so read the target pane before sending it again.
+- Before acting on a thread's result, check the outcome itself, such as the pushed commit or a clean `git status`, not just the agent's status.
 
 Send prompts only when the user asks for it. A task the user named while launching a thread counts as asking. A prompt to another thread is an instruction to another agent, so send the user's words, or a prompt the user approved, and nothing else. The one exception is a `/clear` that "Setting up an existing thread for a new task" allows.
 

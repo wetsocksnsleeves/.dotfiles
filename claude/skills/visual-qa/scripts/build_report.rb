@@ -2,12 +2,15 @@
 # frozen_string_literal: true
 
 # Builds a self-contained visual QA report from a manifest JSON.
+# "mode": "compare" (default) renders before/after pairs; "checklist" renders
+# one section per QA item with a pass/fail badge and its screenshots.
 # Usage: ruby build_report.rb <manifest.json> [output.html]
 
 require "json"
 require "base64"
 require "cgi"
 
+STATUSES = %w[pass fail blocked].freeze
 MIME = { ".png" => "image/png", ".gif" => "image/gif", ".jpg" => "image/jpeg", ".jpeg" => "image/jpeg", ".webp" => "image/webp" }.freeze
 
 def data_uri(path)
@@ -44,16 +47,36 @@ manifest_path = ARGV[0] or abort "usage: build_report.rb <manifest.json> [output
 m = JSON.parse(File.read(manifest_path))
 out_path = ARGV[1] || File.join(File.dirname(manifest_path), "report.html")
 
+checklist = m.fetch("mode", "compare") == "checklist"
+
+def status_badge(status)
+  return "" if status.nil?
+  abort "unknown status #{status.inspect}, expected one of #{STATUSES.join(', ')}" unless STATUSES.include?(status)
+
+  %(<span class="status #{status}">#{h(status)}</span>)
+end
+
+def checklist_panes(shot)
+  images = shot["images"] || [{ "caption" => "Screenshot", "path" => shot["after"] }]
+  images.map { |image| pane(image.fetch("caption", "Screenshot"), image["path"], "No capture") }.join
+end
+
 shots = m.fetch("shots", []).map do |s|
-  before = pane("Before — #{m.fetch('base', 'master')}", s["before"], s.fetch("before_missing_text", "Did not exist on this branch"))
-  after = pane("After — this branch", s["after"], "No capture")
+  panes =
+    if checklist
+      checklist_panes(s)
+    else
+      before = pane("Before — #{m.fetch('base', 'master')}", s["before"], s.fetch("before_missing_text", "Did not exist on this branch"))
+      after = pane("After — this branch", s["after"], "No capture")
+      before + after
+    end
   note = s["note"].to_s.empty? ? "" : %(<p class="note">#{h(s['note'])}</p>)
   url = s["url"].to_s.empty? ? "" : %(<code>#{h(s['url'])}</code>)
   <<~HTML
     <section>
-      <h2>#{h(s.fetch('label', 'Screen'))} #{url}</h2>
+      <h2>#{status_badge(s['status'])}#{h(s.fetch('label', 'Screen'))} #{url}</h2>
       #{note}
-      <div class="pair">#{before}#{after}</div>
+      <div class="pair">#{panes}</div>
     </section>
   HTML
 end.join("\n")
@@ -65,7 +88,7 @@ html = <<~HTML
   <!doctype html>
   <html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Visual QA — #{h(m.fetch('branch', 'branch'))}</title>
+  <title>#{checklist ? 'QA' : 'Visual QA'} — #{h(m.fetch('branch', 'branch'))}</title>
   <style>
     :root { color-scheme: light dark; --bg:#fff; --fg:#111; --dim:#666; --line:#e3e3e3; --card:#fafafa; }
     @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --dim:#999; --line:#333; --card:#1d1d1d; } }
@@ -83,6 +106,10 @@ html = <<~HTML
     .note { color:var(--dim); margin:0 0 .75rem; }
     .pair { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
     @media (max-width:900px) { .pair { grid-template-columns:1fr; } }
+    .status { display:inline-block; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; padding:.1rem .45rem; border-radius:3px; margin-right:.5rem; vertical-align:middle; color:#fff; }
+    .status.pass { background:#2e7d32; }
+    .status.fail { background:#c62828; }
+    .status.blocked { background:#8d6e00; }
     figure { margin:0; }
     figcaption { display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); margin-bottom:.4rem; }
     .actions { display:flex; gap:.35rem; }
@@ -99,8 +126,8 @@ html = <<~HTML
   </style></head>
   <body>
   <header>
-    <h1>Visual QA — #{h(m.fetch('title', m.fetch('branch', 'branch')))}</h1>
-    <p class="meta"><code>#{h(m.fetch('branch', '?'))}</code> vs <code>#{h(m.fetch('base', 'master'))}</code>#{m['url_base'] ? " · #{h(m['url_base'])}" : ''}</p>
+    <h1>#{checklist ? 'QA' : 'Visual QA'} — #{h(m.fetch('title', m.fetch('branch', 'branch')))}</h1>
+    <p class="meta"><code>#{h(m.fetch('branch', '?'))}</code>#{checklist ? '' : " vs <code>#{h(m.fetch('base', 'master'))}</code>"}#{m['url_base'] ? " · #{h(m['url_base'])}" : ''}</p>
     #{m['summary'] ? "<p class=\"summary\">#{h(m['summary'])}</p>" : ''}
   </header>
   #{shots}
