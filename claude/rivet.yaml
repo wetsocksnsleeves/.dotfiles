@@ -37,4 +37,15 @@ exclude:
   - "skills/manage-obsidian-vault/**"
   - skills/cool-word-generator
   - skills/.trash
+  - skills/dig
+  - skills/dig/**
+  - skills/qa-managed-content
+  - skills/qa-managed-content/**
+  - skills/local-login
+  - skills/local-login/**
+  - skills/rosters-perf-checkin
+  - skills/rosters-perf-checkin/**
+  - skills/herdr-management
+  - skills/herdr-management/**
+  - knowledge.md
 strict: false

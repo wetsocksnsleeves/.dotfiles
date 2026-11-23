@@ -8,11 +8,17 @@ claude/*
 !claude/scripts/
 !claude/skills/
 claude/skills/synced/
+# work-specific skills live in ~/.claude/local/skills (private) and are symlinked in
+claude/skills/dig/
+claude/skills/qa-managed-content/
+claude/skills/local-login/
+claude/skills/rosters-perf-checkin/
+# knowledge.md holds work learnings; it lives in ~/.claude/local/knowledge.md
+claude/knowledge.md
 !claude/hooks/
 !claude/commands/
 !claude/output-styles/
 !claude/CLAUDE.md
-!claude/knowledge.md
 
 
 # credentials, anywhere
