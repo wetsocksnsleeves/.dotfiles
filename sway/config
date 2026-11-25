@@ -34,10 +34,17 @@ for_window [title="^pulsemixer$"] resize set 800px 600px
 
 # Execute
 
-for_window [app_id="nanotes"] floating enable, resize set 560 760, move position center
+# Lectern: a second launch toggles the running instance's popup
+for_window [app_id="com.wetsocksnsleeves.lectern"] floating enable, sticky enable
+bindsym $mod+n exec ~/.local/bin/lectern
 
 # Polkit agent: shows password prompts for pkexec (e.g. input-remapper)
 exec_always pgrep -x lxpolkit || lxpolkit
+
+# swayidle ignores gamepads; this holds an idle inhibitor while one is in use
+# Anchored on python3 so pgrep doesn't match this exec_always's own `sh -c` line,
+# which contains the script path after the ||.
+exec_always pgrep -f "^python3 .*/gamepad-idle-inhibit" || ~/.local/bin/gamepad-idle-inhibit
 
 exec_always pgrep -x swayidle || swayidle -w \
     timeout 600 'swaymsg "output * dpms off"' \

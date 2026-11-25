@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Keep sway awake while a gamepad is in use.
+
+Sway's idle timer only counts libinput devices (keyboard, pointer, touch,
+tablet). Gamepads go through the joystick API, so swayidle blanks the screen
+mid-game. This watches /dev/input/js* and, while a gamepad has seen input in
+the last GRACE seconds, puts `inhibit_idle open` on the focused window. When
+input stops it clears the inhibitor, which restarts swayidle's timers from
+zero. If the display already went off, adding the inhibitor fires swayidle's
+`resume` command, so pressing a button turns it back on.
+"""
+
+import glob
+import json
+import os
+import selectors
+import signal
+import struct
+import subprocess
+import sys
+import time
+
+GRACE = 30  # seconds of gamepad silence before releasing the inhibitor
+REAPPLY = 10  # re-pin the inhibitor to the focused window at most this often
+RESCAN = 3  # seconds between hotplug scans
+AXIS_THRESHOLD = 6000  # ignore stick drift smaller than this (range is +-32767)
+
+JS_EVENT = struct.Struct("IhBB")  # time, value, type, number
+JS_EVENT_BUTTON = 0x01
+JS_EVENT_AXIS = 0x02
+JS_EVENT_INIT = 0x80
+
+# Joystick/gamepad buttons live in 0x120..0x13f (BTN_TRIGGER..BTN_THUMBR).
+GAMEPAD_BTN_FIRST = 0x120
+GAMEPAD_BTN_LAST = 0x13F
+
+
+def is_gamepad(js_path):
+    """True when the device reports joystick/gamepad buttons.
+
+    Filters out virtual pointers (keyd, etc.) that the kernel also exposes
+    as /dev/input/js* because they carry an absolute axis.
+    """
+    name = os.path.basename(js_path)
+    try:
+        with open(f"/sys/class/input/{name}/device/capabilities/key") as f:
+            words = f.read().split()
+    except OSError:
+        return False
+    bits = 0
+    for word in words:  # most significant word first, 64 bits each
+        bits = (bits << 64) | int(word, 16)
+    return any(bits >> b & 1 for b in range(GAMEPAD_BTN_FIRST, GAMEPAD_BTN_LAST + 1))
+
+
+def swaymsg(*args):
+    return subprocess.run(
+        ["swaymsg", *args], capture_output=True, text=True, check=False
+    ).stdout
+
+
+def focused_con_id():
+    try:
+        tree = json.loads(swaymsg("-t", "get_tree"))
+    except json.JSONDecodeError:
+        return None
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.get("focused") and node.get("type") in ("con", "floating_con"):
+            return node["id"]
+        stack.extend(node.get("nodes", []))
+        stack.extend(node.get("floating_nodes", []))
+    return None
+
+
+class Inhibitor:
+    def __init__(self):
+        self.con_id = None
+        self.applied_at = 0.0
+
+    def hold(self, now):
+        if self.con_id is not None and now - self.applied_at < REAPPLY:
+            return
+        con_id = focused_con_id()
+        if con_id is None:
+            return
+        if con_id != self.con_id:
+            self.release()
+            swaymsg(f"[con_id={con_id}]", "inhibit_idle", "open")
+            self.con_id = con_id
+        self.applied_at = now
+
+    def release(self):
+        if self.con_id is None:
+            return
+        swaymsg(f"[con_id={self.con_id}]", "inhibit_idle", "none")
+        self.con_id = None
+
+
+class Pad:
+    def __init__(self, path):
+        self.path = path
+        self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        self.axes = {}
+
+    def read_activity(self):
+        """Drain pending events; return True if any counts as real input."""
+        try:
+            data = os.read(self.fd, JS_EVENT.size * 64)
+        except BlockingIOError:
+            return False
+        if not data:
+            raise OSError("device gone")
+        active = False
+        for off in range(0, len(data) - JS_EVENT.size + 1, JS_EVENT.size):
+            _, value, etype, number = JS_EVENT.unpack_from(data, off)
+            if etype & JS_EVENT_INIT:
+                if etype & JS_EVENT_AXIS:
+                    self.axes[number] = value
+                continue
+            if etype & JS_EVENT_BUTTON:
+                active = True
+            elif etype & JS_EVENT_AXIS:
+                if abs(value - self.axes.get(number, value)) >= AXIS_THRESHOLD:
+                    self.axes[number] = value
+                    active = True
+                self.axes.setdefault(number, value)
+        return active
+
+    def close(self):
+        os.close(self.fd)
+
+
+def main():
+    sel = selectors.DefaultSelector()
+    pads = {}
+    inhibitor = Inhibitor()
+    last_activity = 0.0
+    last_scan = 0.0
+
+    def shutdown(*_):
+        inhibitor.release()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    signal.signal(signal.SIGHUP, shutdown)
+
+    while True:
+        now = time.monotonic()
+        if now - last_scan >= RESCAN:
+            last_scan = now
+            for path in glob.glob("/dev/input/js*"):
+                if path in pads or not is_gamepad(path):
+                    continue
+                try:
+                    pad = Pad(path)
+                except OSError:
+                    continue
+                pads[path] = pad
+                sel.register(pad.fd, selectors.EVENT_READ, pad)
+
+        for key, _ in sel.select(timeout=RESCAN):
+            pad = key.data
+            try:
+                if pad.read_activity():
+                    last_activity = time.monotonic()
+                    inhibitor.hold(last_activity)
+            except OSError:
+                sel.unregister(pad.fd)
+                pad.close()
+                pads.pop(pad.path, None)
+
+        if inhibitor.con_id is not None and time.monotonic() - last_activity > GRACE:
+            inhibitor.release()
+
+
+if __name__ == "__main__":
+    main()
