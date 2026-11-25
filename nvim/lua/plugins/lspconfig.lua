@@ -12,6 +12,23 @@ return {
             vim.fn.expand("~/.local/share/mise/installs/node/latest/bin/typescript-language-server"),
             "--stdio",
         },
+        -- Lets .ts files see the exports of imported .svelte components.
+        init_options = {
+            plugins = {
+                {
+                    name = "typescript-svelte-plugin",
+                    location = vim.fn.expand("~/.local/share/mise/installs/node/latest/lib/node_modules/typescript-svelte-plugin"),
+                },
+            },
+        },
+    }),
+    -- npm i -g svelte-language-server typescript-svelte-plugin (mise node)
+    vim.lsp.config("svelte", {
+        cmd = {
+            vim.fn.expand("~/.local/share/mise/installs/node/latest/bin/node"),
+            vim.fn.expand("~/.local/share/mise/installs/node/latest/bin/svelteserver"),
+            "--stdio",
+        },
     }),
     vim.lsp.config("rubocop", {
         enabled = false,

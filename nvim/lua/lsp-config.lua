@@ -7,6 +7,7 @@ require("plugins.lspconfig")
 vim.lsp.enable({
     "lua_ls",
     "ts_ls",
+    "svelte",
     "tailwindcss",
     "pyright",
     "clangd",
