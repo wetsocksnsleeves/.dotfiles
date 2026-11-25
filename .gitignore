@@ -24,3 +24,4 @@ claude/knowledge.md
 # credentials, anywhere
 .credentials.json
 **/remote-settings.json
+opencode/service.json

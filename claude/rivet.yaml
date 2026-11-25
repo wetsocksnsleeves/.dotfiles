@@ -35,7 +35,6 @@ exclude:
   - "skills/synced/**"
   - "skills/manage-obsidian-vault"
   - "skills/manage-obsidian-vault/**"
-  - skills/cool-word-generator
   - skills/.trash
   - skills/dig
   - skills/dig/**
@@ -48,4 +47,7 @@ exclude:
   - skills/herdr-management
   - skills/herdr-management/**
   - knowledge.md
+  # security-guidance plugin venv and state
+  - security
+  - "security/**"
 strict: false

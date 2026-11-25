@@ -6,4 +6,6 @@ exclude:
   - "package.json"
   - "bun.lock"
   - "plugins/**"
+  # generated per machine by opencode; holds the background service password
+  - "service.json"
 strict: false
