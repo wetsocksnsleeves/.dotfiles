@@ -208,6 +208,8 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
     # Special key to take a screenshot with grim
     bindsym Print exec grim
+    # DaVinci Resolve: pick media, convert what Resolve can't read, import (~/code/resolve-smart-import)
+    bindsym $mod+Shift+i exec /opt/resolve/bin/ResolvePython /home/ecto/code/resolve-smart-import/launch.py
 
 # Status Bar
 exec_always pgrep -f "[w]aybar -c /home/ecto/.config/waybar/config -s" || waybar -c ~/.config/waybar/config -s ~/.config/waybar/style.css
