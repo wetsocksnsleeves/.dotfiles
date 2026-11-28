@@ -15,7 +15,6 @@ vim.lsp.enable({
     "sorbet",
     "tinymist",
     "harper_ls",
-    "copilot",
     "hls",
     "gopls"
 })
