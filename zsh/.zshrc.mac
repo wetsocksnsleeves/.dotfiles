@@ -38,6 +38,7 @@ esac
 export PATH=/home/ecto/.opencode/bin:$PATH
 
 [[ -f ~/.fzf.zsh ]] && source ~/.fzf.zsh
+export FZF_CTRL_R_OPTS="--bind 'ctrl-x:execute-silent(LC_ALL=C sed -i \"\" \"/{+}/d\" ~/.zsh_history)+abort'"
 
 # Sesh
 function sesh-sessions() {

@@ -25,3 +25,6 @@ claude/knowledge.md
 .credentials.json
 **/remote-settings.json
 opencode/service.json
+
+# macOS
+.DS_Store
