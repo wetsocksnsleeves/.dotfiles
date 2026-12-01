@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Create a GitHub pull request for the current branch with gh, with a conventional-commit title and a short PROBLEM / CAUSE / SOLUTION / QA body. Use when the user asks to create, open, raise, make or spin up a PR or pull request, push the branch up as a PR, or write, rewrite or update the body of a new or existing PR, including when a later change means the body no longer matches the diff.
+description: Create a GitHub pull request for the current branch with gh, with a conventional-commit title and a short PROBLEM / CAUSE / SOLUTION body, plus a QA section only when there are QA items to list. Use when the user asks to create, open, raise, make or spin up a PR or pull request, push the branch up as a PR, or write, rewrite or update the body of a new or existing PR, including when a later change means the body no longer matches the diff.
 user-invocable: false
 ---
 
@@ -76,10 +76,10 @@ Before you finish, read each sentence and ask what the reviewer loses without it
 
 ### QA
 
-[Leave for the user to fill in]
+- [ ] [What to check]
 ```
 
-Leave the QA section for the user. If there is a lot to QA, add checkboxes that list what to check, so the user has a guide.
+Include the QA heading only when you also write QA items under it, as checkboxes that list what to check. When you have no QA items to list, leave the QA heading out. Never add an empty QA heading or a placeholder for the user to fill in.
 
 ### Shape work
 
@@ -100,8 +100,10 @@ Use this template instead when the PR is one part of a shape: a planned series o
 
 ### QA
 
-[Leave for the user to fill in]
+- [ ] [What to check]
 ```
+
+The QA section follows the same rule as in the default template: include it only with QA items under it.
 
 - SHAPE says what the finished shape gives users, taken from the shape's `plan.md`, `brain dump.md` and any linked shape doc. Every PR in the series uses the same SHAPE text, so write it once and reuse it.
 - WHAT says what this PR adds or changes. Put each change in its own paragraph.
@@ -110,7 +112,7 @@ Use this template instead when the PR is one part of a shape: a planned series o
 
 ## Footer
 
-End every body, from either template, with this line after the QA section and a blank line:
+End every body, from either template, with this line after the last section and a blank line:
 
 ```markdown
 *Ghost Written By <Model Name>*
