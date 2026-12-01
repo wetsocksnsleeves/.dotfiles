@@ -27,6 +27,10 @@ return {
             gitsigns.setup()
             vim.keymap.set('n', '<leader>tb', gitsigns.blame, { desc = "Get current line blame" })
             vim.keymap.set('n', '<leader>tw', gitsigns.toggle_word_diff, { desc = "Get current word diff" })
+            vim.keymap.set('n', '<leader>td', function()
+                gitsigns.toggle_linehl()
+                gitsigns.toggle_deleted()
+            end, { desc = "Toggle inline diff highlights" })
 
             vim.keymap.set('n', '<leader>hq', function()
                 gitsigns.setqflist()
@@ -55,7 +59,7 @@ return {
                 end, { desc = "Show git diff" }),
                 vim.keymap.set('n', '<leader>vp', function()
                     if next(require('diffview.lib').views) == nil then
-                        vim.cmd('DiffviewOpen origin/master...HEAD')
+                        vim.cmd('DiffviewOpen origin/master...HEAD --imply-local')
                     else
                         vim.cmd('DiffviewClose')
                     end
