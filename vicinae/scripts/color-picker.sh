@@ -6,7 +6,54 @@
 # @vicinae.packageName Capture
 # @vicinae.icon 🎨
 # @vicinae.keywords ["color", "colour", "picker", "eyedropper", "hex"]
-# @vicinae.description Freeze the screen and pick a pixel color with a magnifier. Click copies hex, shift+click copies rgb()
+# @vicinae.description Pick a pixel color with a magnifier and copy its hex. On sway, shift+click copies rgb()
+
+if [[ $(uname) == Darwin ]]; then
+  # NSColorSampler is the system loupe picker. It needs a native process, so compile once and cache by source hash
+  src=$(cat <<'SWIFT'
+import Cocoa
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+app.activate(ignoringOtherApps: true)
+
+NSColorSampler().show { picked in
+  guard let color = picked?.usingColorSpace(.sRGB) else { exit(1) }
+  let r = Int((color.redComponent * 255).rounded())
+  let g = Int((color.greenComponent * 255).rounded())
+  let b = Int((color.blueComponent * 255).rounded())
+  print(String(format: "#%02X%02X%02X rgb(%d, %d, %d)", r, g, b, r, g, b))
+  exit(0)
+}
+
+app.run()
+SWIFT
+  )
+
+  cache="$HOME/Library/Caches/pick-color"
+  hash=$(printf '%s' "$src" | shasum | cut -c1-12)
+  bin="$cache/pick-color-$hash"
+
+  if [ ! -x "$bin" ]; then
+    mkdir -p "$cache"
+    rm -f "$cache"/pick-color-*
+    printf '%s\n' "$src" > "$cache/main.swift"
+    if ! swiftc -O "$cache/main.swift" -o "$bin" 2>"$cache/build.log"; then
+      echo "Build failed, see $cache/build.log"
+      exit 1
+    fi
+  fi
+
+  read -r hex rgb < <("$bin")
+  if [[ -z $hex ]]; then
+    echo "Cancelled"
+    exit 0
+  fi
+
+  printf '%s' "$hex" | pbcopy
+  echo "Copied $hex  $rgb"
+  exit 0
+fi
 
 # Freezes the focused output with grim and draws it in a fullscreen GTK window,
 # so the crosshair, magnifier and readout are ours to render
