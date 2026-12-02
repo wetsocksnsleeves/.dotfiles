@@ -1,6 +1,6 @@
 -- Lazy setup
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
     vim.fn.system({
         "git",
         "clone",
@@ -18,12 +18,7 @@ vim.g.markdown_fenced_languages = {
 }
 
 -- '+' registry for WSL
-local function is_wsl()
-    local output = vim.fn.system("uname -r")
-    return string.find(output, "WSL") ~= nil or string.find(output, "microsoft") ~= nil
-end
-
-if is_wsl() then
+if vim.fn.has("wsl") == 1 then
     vim.g.clipboard = {
         name = 'WslClipboard',
         copy = {

@@ -13,6 +13,6 @@ return {
         quickfile = { enabled = true },
         scope = { enabled = true },
         -- scroll = { enabled = true },
-        words = { enbaled = true }
+        words = { enabled = true }
     },
 }

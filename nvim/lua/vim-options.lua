@@ -1,70 +1,72 @@
 vim.g.mapleader = " "
 
-vim.opt.termguicolors = true
-vim.cmd("set expandtab")
-vim.cmd("set tabstop=4")
-vim.cmd("set softtabstop=4")
-vim.cmd("set shiftwidth=4")
-vim.cmd("set autoindent")
-vim.cmd("set colorcolumn=80")
-vim.cmd("set number")
-vim.wo.relativenumber = true
+vim.o.termguicolors = true
+vim.o.expandtab = true
+vim.o.tabstop = 4
+vim.o.softtabstop = 4
+vim.o.shiftwidth = 4
+vim.o.autoindent = true
+vim.o.colorcolumn = "80"
+vim.o.number = true
+vim.o.relativenumber = true
 
-vim.opt.spell = true
-vim.opt.spelllang = "en_us"
-vim.opt.scrolloff = 8
-vim.opt.splitright = true
-vim.opt.showmode = false
+vim.o.spell = true
+vim.o.spelllang = "en_us"
+vim.o.scrolloff = 8
+vim.o.splitright = true
+vim.o.showmode = false
 
 vim.diagnostic.config({ update_in_insert = true })
 
 ------ REMAPS ------
+local map = vim.keymap.set
 
 -- Quick python run
-vim.keymap.set('n', "<F5>", ":!python3 %<CR>")
+map("n", "<F5>", "<Cmd>!python3 %<CR>", { desc = "Run file with python3" })
 
 -- Quick script permissions
-vim.keymap.set('n', "<leader>fx", ":!chmod +x %<CR>", {desc = "Executable"})
+map("n", "<leader>fx", "<Cmd>!chmod +x %<CR>", { desc = "Executable" })
 
 -- Move through wrapped lines like normal
-vim.keymap.set('n', 'k', function()
-    return vim.v.count == 0 and 'gk' or 'k'
+map("n", "k", function()
+    return vim.v.count == 0 and "gk" or "k"
 end, { expr = true })
 
-vim.keymap.set('n', 'j', function()
-    return vim.v.count == 0 and 'gj' or 'j'
+map("n", "j", function()
+    return vim.v.count == 0 and "gj" or "j"
 end, { expr = true })
 
 -- Copy pasta
-vim.keymap.set("x", "<leader>p", "\"_dP", {desc = "Paste without reset"})         -- paste without resetting buffer
-vim.keymap.set({ "n", "v" }, "<leader>y", '"+y', {desc = "Yank to clipboard"})  -- yank to clipboard
-vim.keymap.set({ "n", "v" }, "<leader>yy", '"+y', {desc = "Yank line to clipboard"}) -- yank line to clipboard
-vim.keymap.set({ "n", "v" }, "<leader>d", '"_d', {desc = "Delete to void"})  -- delete without overriding buffer
-vim.keymap.set({ "n", "v" }, "<leader>dd", '"_d', {desc = "Delete line to void"}) -- delete line without overriding buffer
+-- Visual-mode P already replaces the selection without yanking it.
+map("x", "<leader>p", "P", { desc = "Paste without reset" })
+-- <leader>yy and <leader>dd fall out of these: <leader>y + y = "+yy.
+map({ "n", "x" }, "<leader>y", '"+y', { desc = "Yank to clipboard" })
+map({ "n", "x" }, "<leader>d", '"_d', { desc = "Delete to void" })
 
 -- Find and replace + Un-highlight
-vim.keymap.set('n', '<leader>fr', ':%s//g<left><left>', { noremap = true, desc = "Find and replace" })
-vim.keymap.set('n', "<leader>nh", ":noh<CR>", {desc = "Un-highlight"})
+map("n", "<leader>fr", ":%s//g<Left><Left>", { desc = "Find and replace" })
+map("n", "<leader>nh", "<Cmd>nohlsearch<CR>", { desc = "Un-highlight" })
 
 -- Line movement with indent
-vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
-vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
+map("x", "J", ":m '>+1<CR>gv=gv", { silent = true, desc = "Move selection down" })
+map("x", "K", ":m '<-2<CR>gv=gv", { silent = true, desc = "Move selection up" })
 
 -- Keep cursor in middle while search
-vim.keymap.set("n", "n", "nzzzv")
-vim.keymap.set("n", "N", "Nzzzv")
+map("n", "n", "nzzzv")
+map("n", "N", "Nzzzv")
 
 -- Keep cursor in middle while jumping by half a page
-vim.keymap.set("n", "<C-d>", "<C-d>zz")
-vim.keymap.set("n", "<C-u>", "<C-u>zz")
+map("n", "<C-d>", "<C-d>zz")
+map("n", "<C-u>", "<C-u>zz")
 
--- f+d to Esc
-vim.keymap.set({"i", "v"}, "fd", "<Esc>")
-vim.keymap.set({"i", "v"}, "<C-c>", "<Esc>")
+-- <C-c> to Esc (plain <C-c> skips InsertLeave autocmds)
+map({ "i", "x" }, "<C-c>", "<Esc>")
 
 
 -- Quality of life
--- Copy file path to clipboard
-vim.keymap.set("n", "<leader>gp", "<CMD>let @+ = expand('%:p')<CR>")
--- Copy file path and line number to clipboard
-vim.keymap.set("n", "<leader>gl", "<CMD>let @+ = expand('%:p') . ':' . line('.')<CR>")
+map("n", "<leader>gp", function()
+    vim.fn.setreg("+", vim.fn.expand("%:p"))
+end, { desc = "Copy file path" })
+map("n", "<leader>gl", function()
+    vim.fn.setreg("+", vim.fn.expand("%:p") .. ":" .. vim.fn.line("."))
+end, { desc = "Copy file path and line" })

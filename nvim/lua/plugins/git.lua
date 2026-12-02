@@ -27,10 +27,10 @@ return {
             gitsigns.setup()
             vim.keymap.set('n', '<leader>tb', gitsigns.blame, { desc = "Get current line blame" })
             vim.keymap.set('n', '<leader>tw', gitsigns.toggle_word_diff, { desc = "Get current word diff" })
-            vim.keymap.set('n', '<leader>td', function()
-                gitsigns.toggle_linehl()
-                gitsigns.toggle_deleted()
-            end, { desc = "Toggle inline diff highlights" })
+            vim.keymap.set('n', '<leader>td', gitsigns.toggle_linehl, { desc = "Toggle inline diff highlights" })
+            -- Replaces the deprecated toggle_deleted: shows the old lines of
+            -- the hunk under the cursor inline.
+            vim.keymap.set('n', '<leader>tD', gitsigns.preview_hunk_inline, { desc = "Preview hunk inline" })
 
             vim.keymap.set('n', '<leader>hq', function()
                 gitsigns.setqflist()
@@ -48,23 +48,31 @@ return {
     },
     {
         "sindrets/diffview.nvim",
-        config = function()
-            require("diffview").setup({
-                vim.keymap.set('n', '<leader>vd', function()
+        cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory" },
+        opts = {},
+        keys = {
+            {
+                "<leader>vd",
+                function()
                     if next(require('diffview.lib').views) == nil then
                         vim.cmd('DiffviewOpen')
                     else
                         vim.cmd('DiffviewClose')
                     end
-                end, { desc = "Show git diff" }),
-                vim.keymap.set('n', '<leader>vp', function()
+                end,
+                desc = "Show git diff",
+            },
+            {
+                "<leader>vp",
+                function()
                     if next(require('diffview.lib').views) == nil then
                         vim.cmd('DiffviewOpen origin/master...HEAD --imply-local')
                     else
                         vim.cmd('DiffviewClose')
                     end
-                end, { desc = "Show branch diff (PR view)" })
-            })
-        end
+                end,
+                desc = "Show branch diff (PR view)",
+            },
+        },
     },
 }
