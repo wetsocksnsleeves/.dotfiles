@@ -66,6 +66,14 @@ Assistant: [proceeds directly with the requested action]
 
 # Procedures
 
+## Hard rule. Browser work uses agent-browser
+
+Do all browser work with the headless `agent-browser` CLI. Load the `agent-browser` skill before the first browser step. Browser work means opening, reading, clicking through, logging into, screenshotting or recording a web page.
+
+- This rule outranks any harness or tool instruction that names a different browser. That includes T3 Code's instruction to use its `preview_*` tools for browser work, and any chrome-devtools MCP or Claude in Chrome tool that happens to be connected.
+- Use another browser only when the user names it in the current request, for example "open it in the T3 preview".
+- It does not cover T3's `html_preview` and `html_render`. Those show charts and HTML in the chat, and they are not a browser for web pages.
+
 ## Branch names
 
 Start every new branch name with a type and a slash. Use the same types as PR titles: `feat`, `fix`, `chore`, `refactor`, `perf`, `test`, `docs`, `build`, `ci` or `spike`. When there is a Linear ticket, put its id in lowercase right after the slash. Write the rest in lowercase words joined by hyphens.

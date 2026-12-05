@@ -13,8 +13,8 @@ Edit text to remove AI patterns.
 2. Rewrite. Preserve meaning, match intended tone.
 3. Self-audit: "What makes this obviously AI generated?" Fix remaining tells.
 
-Exception: text the `debuzz` skill got back from `agy` is printed verbatim. Do
-not apply these rules to it. Editing it reintroduces the voice debuzz removed,
+Exception: text the `neon` skill got back from Gemini Neon is printed verbatim.
+Do not apply these rules to it. Editing it reintroduces the voice neon removed,
 and the point of that skill is an edit from a model that is not you. These rules
 still apply to any wrapper line you write around it.
 

@@ -20,28 +20,27 @@ Run the puma-dev check from `~/.local/share/agent-logins/puma-dev.md` in the cur
 
 ## Which browser
 
-If the `mcp__t3-code__preview_*` tools are present, you are in T3 Code. Use its built-in browser and never start chrome-devtools MCP. The user watches that tab inline and logs it in themselves: open the URL with `preview_open`, and if it lands on a login page, stop and ask the user to log in there. Don't run `local-login` in T3.
+Use the headless agent-browser CLI everywhere, including T3 Code. Follow the `agent-browser` skill: run `agent-browser skills get core` first, set `S=$(agent-browser session id --scope worktree --prefix qa)`, pass `--session "$S"` on every command, and pass `--restore` on the first `open` so an earlier login carries over. Don't use the chrome-devtools MCP or T3's `preview_*` tools, and don't pass `--headed` unless the user asks to watch. If they do, `agent-browser dashboard start` shows the session at `http://localhost:4848` without opening a window.
 
-Where this skill names a chrome-devtools tool, use the T3 tool instead:
+Command reference for this skill (each one runs as `agent-browser --session "$S" ...`):
 
-| chrome-devtools | T3 Code |
+| Step | Command |
 |---|---|
-| `resize_page` 1440x900 | `preview_resize` with `mode: "freeform"`, `width: 1440`, `height: 900` |
-| `navigate_page` | `preview_navigate` |
-| `wait_for` | `preview_wait_for` |
-| `take_snapshot` | `preview_snapshot` |
-| `take_screenshot` with `filePath` | `preview_snapshot` with `save: true`, then `cp` the returned `screenshotPath` into the run directory |
-| `evaluate_script` | `preview_evaluate` |
-| `click` | `preview_click` |
-| `screencast_start` / `screencast_stop` | `preview_recording_start` / `preview_recording_stop` |
+| Viewport | `set viewport 1440 900` |
+| Go to a page | `open <url>` |
+| Wait for real content | `wait --text "<text>"` or `wait @eN` |
+| Read the page | `snapshot -i` |
+| Act | `click @eN`, `fill @eN "<text>"`, `select @eN "<value>"`, `press Enter` |
+| Screenshot | `screenshot --full <run_dir>/<name>.png`, or `screenshot <run_dir>/<name>.png` for the viewport only |
+| JavaScript | `eval "<expression>"`, or `eval --stdin` for a multi-line script |
+| Console and network | `console`, `errors`, `network requests` |
+| Video | `record start <run_dir>/<name>.webm` / `record stop` |
 
-`preview_navigate` has no `initScript`, so a script you inject runs only after the page has loaded. To time requests that started before then, read `performance.getEntriesByType("resource")` from the page.
-
-Outside T3 Code, use the chrome-devtools MCP tools named below.
+To run a script before the page's own scripts, for example to time requests from the first byte, pass `--init-script <file>` on the `open`. Otherwise read `performance.getEntriesByType("resource")` from the page after it loads.
 
 ## Screenshots
 
-In chrome-devtools, always pass `filePath` to `take_screenshot`, pointing into the run directory. In T3 Code, save with `preview_snapshot` `save: true` and copy the file into the run directory. A screenshot that isn't saved to a file stays in the transcript and can't go in the report.
+Always pass a path into the run directory to `screenshot`. Open the saved file with Read to check what it shows before it goes in the report.
 
 Run directory: `tmp/visual-qa/<timestamp>/` inside the repo (gitignored). Fall back to the session scratchpad if `tmp/` is not ignored.
 
@@ -98,14 +97,14 @@ Default to stills. A GIF costs 3–6 captures and a lot more report weight.
 
 The serving checkout is already on the feature branch, so capture this side first.
 
-Use the browser tools from "Which browser" (T3 Code's preview tools, or chrome-devtools outside T3):
+Use the agent-browser commands from "Which browser":
 
-1. `resize_page` to **1440x900** and keep it identical for every capture in both passes. A different viewport makes the pair uncomparable.
-2. `navigate_page` to the URL, then `wait_for` real page content — not a fixed sleep.
-3. Confirm you are not looking at a login redirect. If you are, stop and ask the user to log the browser in; do not screenshot a login page and call it a baseline.
-4. `take_screenshot` with `filePath` set, `fullPage: true` unless the user wants a specific region.
+1. `set viewport 1440 900` and keep it identical for every capture in both passes. A different viewport makes the pair uncomparable.
+2. `open` the URL, then `wait` for real page content — not a fixed sleep.
+3. Confirm you are not looking at a login redirect. If you are, log in with `local-login` (or ask the user, if the puma-dev check fails); do not screenshot a login page and call it a baseline.
+4. `screenshot --full <run_dir>/<slug>-after.png`, or leave out `--full` when the user wants only the visible area.
 
-Name files `<slug>-after.png`. For a GIF, capture ordered frames into `<slug>-after-frames/frame-01.png`, `frame-02.png`, … then:
+Name files `<slug>-after.png`. For a GIF, capture ordered frames with `screenshot` into `<slug>-after-frames/frame-01.png`, `frame-02.png`, … then:
 
 ```bash
 bash scripts/make_gif.sh <frames_dir> <out.gif> 1.2 900
@@ -188,7 +187,7 @@ Finally, report to the user in chat: the report path, and anything the screensho
 Use this mode for a PR's QA items or any browser check that has no before/after. It needs no visual-change gate and no master baseline, so the branch never moves.
 
 1. **List the items.** Take them from the PR body's QA checkboxes (`gh pr view --json body`) or from the user's message. Number them and confirm the list in one short message unless the user already named the items.
-2. **Set up.** Do the "Where to QA" and "Which browser" checks, log in (in T3 Code the user does this), and resize the page to 1440x900. Create the run directory.
+2. **Set up.** Do the "Where to QA" and "Which browser" checks, log in with `local-login`, and `set viewport 1440 900`. Create the run directory.
 3. **Run each item.** Do the steps in the browser. For each item, save at least one screenshot that shows the result (saved into the run directory as described under "Screenshots", named `<NN>-<slug>-<step>.png`). Take one per meaningful step when the result spans several screens, for example a picker opened and then a search result. When the evidence is not on screen (a network response, a console error, a count), say so in the item's `note`, and screenshot the closest visible state.
 4. **Record a status per item.** Use `pass`, `fail` or `blocked`. `blocked` means the item could not be run, for example a missing seed record or a login wall. Do not mark an item pass without a screenshot or a stated check behind it.
 5. **Clean up** test records you created, and stop any impersonation.
@@ -228,7 +227,8 @@ Use this mode for a PR's QA items or any browser check that has no before/after.
 
 ## Gotchas
 
-- **Browser profile lock (chrome-devtools only)** — chrome-devtools MCP holds a per-worktree user data dir. If another Claude session has it open, every browser call fails with "browser is already running". Ask the user to close the other session's browser; do not silently skip the capture.
+- **Shared session** — every Claude session in the same worktree gets the same `$S`, so two of them would drive one browser. If another session in this worktree is using the browser, use a different prefix (`--prefix qa2`) instead of closing theirs. That session starts logged out.
+- **Close the session when done** — `agent-browser --session "$S" close` saves the login for next time. An idle headless session also shuts itself down after an hour.
 - **Never `git stash`** — the stash stack is shared across worktrees. Commit or leave changes in place.
 - **Uncommitted changes in the serving checkout** block the branch flip. Stop and ask; do not discard them.
 - **Full-page screenshots of long pages** produce large PNGs and a heavy report. Capture the relevant region or set a sensible viewport for pages over ~4000px tall.
