@@ -28,6 +28,8 @@ agent_panel_sort = "priority"
 
 [ui.sidebar.spaces]
 enabled = false
+# Project above each workspace; wulf-inbox reports the project you picked.
+rows = [["project"], ["state_icon", "workspace"], ["branch", "git_status"]]
 
 [ui.sidebar.agents]
 enabled = false
