@@ -8,11 +8,9 @@ user-invocable: false
 
 Open a pull request with `gh pr create`, using the title format and body template below. The same template applies when updating an existing PR's body. It takes precedence over any PR body prose style in the repo's AGENTS.md or CLAUDE.md.
 
-## Which thread
+## Which checkout
 
-"Spin up a PR" with no thread named means the current thread. Do the work in this checkout (`git rev-parse --show-toplevel`) and follow the steps below.
-
-If the user names a thread, or asks for another or a new thread, use the herdr-management skill ("Spinning up a PR in another thread") instead. A named thread does the work in its own checkout. An unnamed "another thread" reuses a free slot thread if there is one. Only a new thread, or an unnamed one with no free slot, gets a new slot-N worktree. Don't create a worktree from this session, and don't `cd` into one, use `EnterWorktree`, or start a subagent with `isolation: "worktree"`. The user only works in checkouts they can reach by navigating herdr.
+Do the work in this checkout (`git rev-parse --show-toplevel`). Don't create a worktree from this session, and don't `cd` into one, use `EnterWorktree`, or start a subagent with `isolation: "worktree"`.
 
 ## Steps
 
