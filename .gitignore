@@ -12,6 +12,8 @@ claude/skills/dig/
 claude/skills/qa-managed-content/
 claude/skills/local-login/
 claude/skills/rosters-perf-checkin/
+claude/skills/local-review/
+claude/skills/write-product-announcement/
 # knowledge.md holds work learnings; it lives in ~/.claude/local/knowledge.md
 claude/knowledge.md
 !claude/hooks/
