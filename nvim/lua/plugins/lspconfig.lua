@@ -38,6 +38,11 @@ return {
         settings = {
             gopls = {
                 gofumpt = true,
+                -- gopls filters completions on the server. Its default
+                -- "Fuzzy" matcher treats a capital letter as the start of
+                -- a word, so "FPri" matches nothing ("Fprintf" has no
+                -- word break at "p").
+                matcher = "CaseInsensitive",
             },
         },
     })

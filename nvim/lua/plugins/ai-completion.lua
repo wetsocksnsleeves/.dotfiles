@@ -1,9 +1,11 @@
 -- Inline ghost-text completion from a local Ollama model.
 -- Needs `ollama serve` running and `ollama pull qwen2.5-coder:3b-base`.
+-- To turn it off on one machine: touch ~/.local/share/nvim/no-ai-completion
 return {
     {
         'milanglacier/minuet-ai.nvim',
         dependencies = { 'nvim-lua/plenary.nvim' },
+        cond = vim.fn.filereadable(vim.fn.stdpath('data') .. '/no-ai-completion') == 0,
         event = 'InsertEnter',
         config = function()
             require('minuet').setup({
