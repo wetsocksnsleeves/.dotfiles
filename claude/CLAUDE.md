@@ -82,6 +82,10 @@ Start every new branch name with a type and a slash. Use the same types as PR ti
 - `fix/eng-5716-square-split-by-category`
 - `spike/pos-sales-websockets`
 
+## Model files
+
+Put every downloaded model file in `~/code/llms`.
+
 ## Knowledge base (`~/.claude/knowledge.md`), read before every task
 
 **Before responding to any task**, read `~/.claude/knowledge.md` and apply any relevant knowledge to your response. This file contains accumulated learnings organized by category.
