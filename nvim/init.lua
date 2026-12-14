@@ -56,7 +56,6 @@ require("lazy").setup(
         }
     }
 )
-require("floating-terminal")
 
 -- Load last used colorscheme
 local theme_file = vim.fn.stdpath("data") .. "/colorscheme.conf"
