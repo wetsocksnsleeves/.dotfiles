@@ -16,18 +16,62 @@ If the request is ambiguous, use checklist mode. It needs no branch swap.
 
 ## Where to QA
 
-Run the puma-dev check from `~/.local/share/agent-logins/puma-dev.md` in the current worktree. If it prints `puma-dev: https://<name>.test`, QA there and log in with the `local-login` skill. Otherwise take the base URL from the user. Never guess a URL.
+There are two kinds of site: the remote dev site and a local puma-dev site. The checkout the session runs in decides which one to use. Set the site up yourself. Hand a step back to the user only where a section below says to.
+
+First, be on the branch under test. For a PR, check out the PR's own branch in this checkout. If another worktree holds that branch, park that worktree on a new `chore/park-<dir>-worktree` branch, never a detached HEAD. Don't build a side QA branch from an older commit to avoid migrations.
+
+Then run the puma-dev check from `~/.local/share/agent-logins/puma-dev.md`.
+
+| Check result | Site | Setup |
+|---|---|---|
+| `puma-dev: https://<name>.test` | local puma-dev, served from this worktree | "Local puma-dev site" below, from step 5 |
+| Fails, and the session is in the main checkout `~/dev/payaus` | remote dev site, `https://etaotsai.dev.apac.adnat.co` | "Remote dev site" below |
+| Fails in any other worktree | local puma-dev, after you set it up | "Local puma-dev site" below, from step 1 |
+
+Never guess a URL that isn't in this table. Ask the user instead.
+
+### Local puma-dev site
+
+Runs Rails natively on the Mac. It shares the local `payaus_development` database with every other puma-dev worktree. Details are in `bin/native/AGENTS.md`.
+
+1. `bin/native/dev setup </dev/null`. It writes `.native.env` and `.pumaenv` and links `~/.puma-dev/<dir>`. It needs no sudo while the machine-wide services are up (check with `bin/native/dev status`). Ask the user to run it only if it stops at a sudo prompt.
+2. In `.native.env`, change `ACTIVE_STORAGE_AWS_BUCKET` and `AWS_BUCKET` from `payaus-development` to `<dir>-development`. Setup leaves both wrong.
+3. Install what is missing: `bundle install`, and `corepack yarn@<packageManager version> install --immutable` if there is no `node_modules`.
+4. Run pending migrations against the shared local database without asking: `set -a; source .native.env; set +a; mise exec ruby@$(cat .ruby-version) -- bin/rails db:migrate`. A data migration can queue once-off jobs that this worktree's worker then runs. Name any you saw in the final reply.
+5. `bin/native/dev start` in the background, with a timeout of about 15 minutes. It starts the worker and `webpack watch` and prints `Ready at https://<dir>.test` once Rails answers and webpack has built. When JS changes after that, wait for webpack before testing again.
+6. Log in with the `local-login` skill. The login sends a code by email, so the worker must be running. If the page asks for an authenticator app, click "email me a verification code".
+7. When done, leave the site running and say so. `bin/native/dev stop` stops only this worktree.
+
+Local seed orgs and records may not match another environment's. A record a teammate or bot names may not exist here. Check the database before you reproduce their steps.
+
+### Remote dev site
+
+The dev box serves `https://etaotsai.dev.apac.adnat.co` from whichever worktree `bin/tunnel` syncs, normally `~/dev/payaus`. Its database is shared by every developer and holds scrubbed production data. Details are in `bin/AGENTS.md`.
+
+1. Run `DISABLE_DEV_NOTIFICATIONS=true bin/dev status`. It shows which worktree and branch the box syncs, and whether Rails, webpack and the worker run.
+2. If the box syncs a different branch from the one under test, ask the user before switching it. That changes what their dev box serves. Use the swap in Phase 1.
+3. If the tunnel or a service is down, ask the user to run `bin/run <worktree name>`, or the command `bin/dev status` prints. Starting the box needs their terminal.
+4. Check `bin/dev migrate_status`. Ask the user before running `bin/dev migrate`, because the database is shared.
+5. `DISABLE_DEV_NOTIFICATIONS=true bin/dev wait` in the background. It prints `Ready at <url>` once the box has synced, Rails answers and webpack has built.
+6. Log in as the user's dev-site account. If you hit a login wall, ask the user to log in in the browser panel. The `local-login` credentials only work on puma-dev sites.
+
+Don't move a branch into a puma-dev worktree to dodge a down dev box. Ask the user.
 
 ## Which browser
 
-Use the headless agent-browser CLI everywhere, including T3 Code. Follow the `agent-browser` skill: run `agent-browser skills get core` first, set `S=$(agent-browser session id --scope worktree --prefix qa)`, pass `--session "$S"` on every command, and pass `--restore` on the first `open` so an earlier login carries over. Don't use the chrome-devtools MCP or T3's `preview_*` tools, and don't pass `--headed` unless the user asks to watch. If they do, `agent-browser dashboard start` shows the session at `http://localhost:4848` without opening a window.
+Use wulf-browser, following the `wulf-browser` skill. Open one session for the whole run in the workspace's side panel, with its own profile and a 1440 px layout width, and keep its id:
 
-Command reference for this skill (each one runs as `agent-browser --session "$S" ...`):
+```bash
+B=$(wulf-browser open <url> --split right --profile qa --viewport clip:1440 | sed -n 's/^opened //p')
+```
+
+The `qa` profile keeps its login between runs and never touches the user's own profile. The user can watch the panel, and every command still works while the panel is hidden. Don't use the chrome-devtools MCP or T3's `preview_*` tools.
+
+Command reference for this skill (each one runs as `wulf-browser action --browser "$B" -- ...`):
 
 | Step | Command |
 |---|---|
-| Viewport | `set viewport 1440 900` |
-| Go to a page | `open <url>` |
+| Go to a page | `open <url>` (navigates the active tab) |
 | Wait for real content | `wait --text "<text>"` or `wait @eN` |
 | Read the page | `snapshot -i` |
 | Act | `click @eN`, `fill @eN "<text>"`, `select @eN "<value>"`, `press Enter` |
@@ -36,7 +80,7 @@ Command reference for this skill (each one runs as `agent-browser --session "$S"
 | Console and network | `console`, `errors`, `network requests` |
 | Video | `record start <run_dir>/<name>.webm` / `record stop` |
 
-To run a script before the page's own scripts, for example to time requests from the first byte, pass `--init-script <file>` on the `open`. Otherwise read `performance.getEntriesByType("resource")` from the page after it loads.
+The layout width comes from `--viewport` on `wulf-browser open` (`clip`, `clip:<width>`, `fit`, `fit:<width>` or `native`; check `wulf-browser open --help` if one is refused). Don't change it with `set viewport`. Keep `clip:1440` for screenshots, full-page ones included: `fit:1440` scales the page down to the panel, so its screenshots come out narrower than 1440 px and change with the panel's width. `--init-script` has no effect on a browser that is already open, so to time requests read `performance.getEntriesByType("resource")` from the page after it loads.
 
 ## Screenshots
 
@@ -97,9 +141,9 @@ Default to stills. A GIF costs 3–6 captures and a lot more report weight.
 
 The serving checkout is already on the feature branch, so capture this side first.
 
-Use the agent-browser commands from "Which browser":
+Use the wulf-browser commands from "Which browser":
 
-1. `set viewport 1440 900` and keep it identical for every capture in both passes. A different viewport makes the pair uncomparable.
+1. Use the same session, opened with `--viewport clip:1440`, for every capture in both passes. A different viewport makes the pair uncomparable.
 2. `open` the URL, then `wait` for real page content — not a fixed sleep.
 3. Confirm you are not looking at a login redirect. If you are, log in with `local-login` (or ask the user, if the puma-dev check fails); do not screenshot a login page and call it a baseline.
 4. `screenshot --full <run_dir>/<slug>-after.png`, or leave out `--full` when the user wants only the visible area.
@@ -172,7 +216,7 @@ Manifest schema — image paths absolute, `before` may be `null`:
       "before_missing_text": "Modal did not exist on master"
     }
   ],
-  "notes": ["1440x900 viewport", "Logged in as sysadmin", "No console errors on either branch"]
+  "notes": ["1440 px layout width", "Logged in as sysadmin", "No console errors on either branch"]
 }
 ```
 
@@ -187,7 +231,7 @@ Finally, report to the user in chat: the report path, and anything the screensho
 Use this mode for a PR's QA items or any browser check that has no before/after. It needs no visual-change gate and no master baseline, so the branch never moves.
 
 1. **List the items.** Take them from the PR body's QA checkboxes (`gh pr view --json body`) or from the user's message. Number them and confirm the list in one short message unless the user already named the items.
-2. **Set up.** Do the "Where to QA" and "Which browser" checks, log in with `local-login`, and `set viewport 1440 900`. Create the run directory.
+2. **Set up.** Do the "Where to QA" and "Which browser" checks, and log in with `local-login`. Create the run directory.
 3. **Run each item.** Do the steps in the browser. For each item, save at least one screenshot that shows the result (saved into the run directory as described under "Screenshots", named `<NN>-<slug>-<step>.png`). Take one per meaningful step when the result spans several screens, for example a picker opened and then a search result. When the evidence is not on screen (a network response, a console error, a count), say so in the item's `note`, and screenshot the closest visible state.
 4. **Record a status per item.** Use `pass`, `fail` or `blocked`. `blocked` means the item could not be run, for example a missing seed record or a login wall. Do not mark an item pass without a screenshot or a stated check behind it.
 5. **Clean up** test records you created, and stop any impersonation.
@@ -217,7 +261,7 @@ Use this mode for a PR's QA items or any browser check that has no before/after.
          ]
        }
      ],
-     "notes": ["1440x900 viewport", "Logged in as Etao Admin, org 368532", "JS rebuilt before testing"]
+     "notes": ["1440 px layout width", "Logged in as Etao Admin, org 368532", "JS rebuilt before testing"]
    }
    ```
 
@@ -227,8 +271,9 @@ Use this mode for a PR's QA items or any browser check that has no before/after.
 
 ## Gotchas
 
-- **Shared session** — every Claude session in the same worktree gets the same `$S`, so two of them would drive one browser. If another session in this worktree is using the browser, use a different prefix (`--prefix qa2`) instead of closing theirs. That session starts logged out.
-- **Close the session when done** — `agent-browser --session "$S" close` saves the login for next time. An idle headless session also shuts itself down after an hour.
+- **One session per run** — always pass `--browser "$B"`, so you never drive another agent's browser. Two runs can share the `qa` profile and its login.
+- **`no browser <id>` right after `open`** — the session can take a moment to register. Run the `action` again with the id `open` printed; don't open a second session.
+- **Close the session when done** — find its pane with `wulf browser list` and run `wulf browser close <pane_id>`. The `qa` profile keeps the login for next time. Leave it open if the user wants to look at the result.
 - **Never `git stash`** — the stash stack is shared across worktrees. Commit or leave changes in place.
 - **Uncommitted changes in the serving checkout** block the branch flip. Stop and ask; do not discard them.
 - **Full-page screenshots of long pages** produce large PNGs and a heavy report. Capture the relevant region or set a sensible viewport for pages over ~4000px tall.

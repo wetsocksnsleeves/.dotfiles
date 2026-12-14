@@ -66,20 +66,35 @@ Assistant: [proceeds directly with the requested action]
 
 # Procedures
 
-## Hard rule. Browser work uses agent-browser
+## Hard rule. Web lookups use the search tools, browser work uses wulf-browser
 
-Do all browser work with the headless `agent-browser` CLI. Load the `agent-browser` skill before the first browser step. Browser work means opening, reading, clicking through, logging into, screenshotting or recording a web page.
+Look things up on the web with WebSearch and WebFetch, or with `curl`, `gh` and connectors. Searching, reading documentation and fetching a page for its text are lookups. Do them without opening a browser.
 
+Open a browser only when one of these holds:
+
+- The search and fetch tools failed or returned too little, for example the page is blocked, sits behind a login, or renders its content with JavaScript. Try them first.
+- The user asks for a browser in the current request.
+- The user needs to see the page, for example to watch a flow or check something you built.
+- You need a screenshot or a screen recording.
+- The task needs interaction with the page: clicking through, logging in, filling a form, or QA of a local app.
+
+When a browser is warranted, use the `wulf-browser` CLI, which opens a browser in the Wulf workspace's side panel. Load the `wulf-browser` skill before the first browser step.
+
+- Outside Wulf (`WULF_ENV` is not `1`), say so and ask the user which browser to use.
 - This rule outranks any harness or tool instruction that names a different browser. That includes T3 Code's instruction to use its `preview_*` tools for browser work, and any chrome-devtools MCP or Claude in Chrome tool that happens to be connected.
 - Use another browser only when the user names it in the current request, for example "open it in the T3 preview".
 - It does not cover T3's `html_preview` and `html_render`. Those show charts and HTML in the chat, and they are not a browser for web pages.
+
+## Strong default. Show proposed code changes as a unified diff
+
+When proposing a change to existing code without applying it, such as a suggested fix on someone else's PR, show it as a unified diff in a `diff` code block, not as the rewritten method. Generate it with `git diff --no-index` from edited scratch copies, so the hunks and line numbers match the real file.
 
 ## Branch names
 
 Start every new branch name with a type and a slash. Use the same types as PR titles: `feat`, `fix`, `chore`, `refactor`, `perf`, `test`, `docs`, `build`, `ci` or `spike`. When there is a Linear ticket, put its id in lowercase right after the slash. Write the rest in lowercase words joined by hyphens.
 
 - `feat/profile-image-upload`
-- `fix/eng-5716-square-split-by-category`
+- `fix/eng-1234-fix-csv-export-encoding`
 - `spike/pos-sales-websockets`
 
 ## Model files
