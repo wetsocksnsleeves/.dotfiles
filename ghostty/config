@@ -7,9 +7,10 @@ background-opacity = 0.8
 background-blur = 20
 
 # Font
-font-family = "ZedMonoNerdFontMono"
+font-family = "Iosevka Nerd Font Mono"
 font-style = Regular
 font-size = 16
+adjust-cell-width = 10%
 
 # Window
 window-theme = ghostty
