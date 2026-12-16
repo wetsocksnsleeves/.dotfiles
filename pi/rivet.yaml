@@ -1,0 +1,12 @@
+dest: $HOME/.pi/agent
+exclude:
+    - auth.json
+    - models-store.json
+    - '*.bak-*'
+    - '**/*.tmp'
+    - sessions/**
+    - npm/**
+    - git/**
+    - bin/**
+    - web-search-cache/**
+    - extensions/pi-remember-model/**

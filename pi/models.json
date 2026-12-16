@@ -1,0 +1,59 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "polystrata": {
+      "baseUrl": "http://127.0.0.1:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        {
+          "id": "flint-40b-a2.5b-ud-q3_k_xl",
+          "name": "Flint 40B-A2.5B (PolyStrata)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 65536,
+          "maxTokens": 32768
+        },
+        {
+          "id": "qwen4-35b-a3b-ud-q4_k_xl",
+          "name": "Qwen4 35B-A3B UD-Q4_K_XL (PolyStrata)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 16384
+        }
+      ]
+    },
+    "magnitude": {
+      "baseUrl": "http://127.0.0.1:10100/inference/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        {
+          "id": "local:qwen4-35b-a3b-q4_k_m:d5a8fa3058a8",
+          "name": "Qwen4 35B-A3B UD-Q4_K_XL (Magnitude)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        },
+        {
+          "id": "local:qwen4-35b-a3b-obliterated-q4_k_m:63420e1a3701",
+          "name": "Qwen4 35B A3B OBLITERATED Q4_K_M (Magnitude)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        }
+      ]
+    }
+  }
+}

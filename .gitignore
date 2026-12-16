@@ -29,3 +29,14 @@ opencode/service.json
 
 # macOS
 .DS_Store
+
+# pi: runtime state, caches and credentials stay out (also excluded in pi/rivet.yaml)
+pi/auth.json
+pi/models-store.json
+pi/sessions/
+pi/npm/
+pi/git/
+pi/bin/
+pi/web-search-cache/
+pi/extensions/pi-remember-model/
+pi/*.bak-*
