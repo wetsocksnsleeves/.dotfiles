@@ -1,7 +1,7 @@
 {
   "LuaSnip": { "branch": "master", "commit": "0abc8f390b278c3b4aabc4c004ac8a088b65cf24" },
   "alpha-nvim": { "branch": "main", "commit": "6c6a89d5b068b5251c8bdf0dd57bb921bcfeeb09" },
-  "bleakvoid.nvim": { "branch": "main", "commit": "66c73182da2efa08808bb896f96343a7ee618928" },
+  "bleakvoid.nvim": { "branch": "main", "commit": "5e679d91745c1d67906d0c36707c9a306020c523" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "coconut-oil.nvim": { "branch": "master", "commit": "741fe77313f1bff7f1c30e0998e425ae39a12a73" },
   "diffview.nvim": { "branch": "main", "commit": "4516612fe98ff56ae0415a259ff6361a89419b0a" },
