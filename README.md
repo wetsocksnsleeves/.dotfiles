@@ -39,7 +39,7 @@ attention.
 | Machine | Sets |
 |---|---|
 | macOS | aerospace, claude, gh-dash, ghostty, herdr, lazygit, nvim, sesh, tmux, wallpapers, zsh |
-| Linux | alacritty, davinci, hypr, i3, librewolf, mako, omarchy, polybar, rofi, rofi-bin, sway, sway-bin, swaylock, waybar, waybar-bin, zsh-linux |
+| Linux | alacritty, davinci, hypr, i3, librewolf, mako, omarchy, polybar, rofi, rofi-bin, sway, sway-bin, swaylock, waybar, waybar-bin, wulf, zsh-linux |
 | Either | clang, opencode, ruby, tools, wezterm |
 
 The `librewolf` set links into `~/.config/librewolf/librewolf`. LibreWolf only

@@ -1,0 +1,5 @@
+dest: $HOME/.config/wulf
+exclude:
+  - "**/.DS_Store"
+# link-only: never import session, logs or sockets from ~/.config/wulf
+strict: true
