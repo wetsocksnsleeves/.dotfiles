@@ -1,8 +1,29 @@
 onboarding = false
 # herdr configuration
+# bleakvoid-sunrise, from ~/code/bleakvoid.nvim/extras/wulf/bleakvoid-sunrise.toml
 [theme]
-name = "vesper"
+name = "terminal"
 auto_switch = false
+
+[theme.custom]
+accent = "#cf9d55"
+panel_bg = "#151311"
+active_row_bg = "#211e1a"
+selection_bg = "#2b2722"
+surface0 = "#2b2722"
+surface1 = "#37322c"
+surface_dim = "#191714"
+overlay0 = "#5c554c"
+overlay1 = "#7a7266"
+text = "#e6dfd3"
+subtext0 = "#b0a797"
+mauve = "#a98399"
+green = "#9aab7f"
+yellow = "#cf9d55"
+red = "#c4645a"
+blue = "#7f97ad"
+teal = "#84a8a0"
+peach = "#c47a5a"
 
 [keys]
 prefix = "ctrl+s"
