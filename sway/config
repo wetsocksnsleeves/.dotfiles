@@ -32,6 +32,17 @@ client.urgent           #d6d6d6 #d6d6d6 #000000 #d6d6d6 #d6d6d6
 for_window [title="^pulsemixer$"] floating enable
 for_window [title="^pulsemixer$"] resize set 800px 600px
 
+# Gajim opens Preferences, Start Chat, Add Contact, Accounts... as standalone
+# windows with no parent, so sway tiles them. Float every Gajim window except
+# the main one (title "Gajim"). The app_id gains ".<profile>" with --profile.
+for_window [app_id="^org\.gajim\.Gajim" title="^(?!Gajim$)"] floating enable
+
+# Dialogs that sway can't recognise on its own
+for_window [app_id="^xdg-desktop-portal-gtk$"] floating enable
+for_window [app_id="^lxpolkit$"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_role="^(pop-up|bubble|dialog|task_dialog)$"] floating enable
+
 # Execute
 
 # Lectern: a second launch toggles the running instance's popup
