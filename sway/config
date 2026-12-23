@@ -49,6 +49,10 @@ for_window [window_role="^(pop-up|bubble|dialog|task_dialog)$"] floating enable
 for_window [app_id="com.wetsocksnsleeves.lectern"] floating enable, sticky enable
 bindsym $mod+n exec ~/.local/bin/lectern
 
+# Handy speech to text: press once to record, again to stop and paste.
+# Wayland apps can't register global shortcuts, so the binding lives here.
+bindsym --no-repeat $mod+period exec handy --toggle-transcription
+
 # Polkit agent: shows password prompts for pkexec (e.g. input-remapper)
 exec_always pgrep -x lxpolkit || lxpolkit
 
