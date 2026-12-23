@@ -68,6 +68,31 @@ tooltip label {
     margin: 4px 0;
 }
 
+/* The glyph only reserves space; the arrow is drawn as a background so it can
+   flip. Waybar sets :hover on the group while its drawer is open. */
+#custom-tray-toggle {
+    color: transparent;
+    min-width: 14px;
+    padding: 0 2px;
+    background-image: url("arrow-left.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+#tray-drawer:hover #custom-tray-toggle {
+    background-image: url("arrow-right.svg");
+}
+
+#tray {
+    padding: 0 4px;
+}
+
+#tray menu {
+    background-color: #0a0908;
+    border: 1px solid #1b1b1e;
+    color: #e8e8e8;
+}
+
 #custom-volume {
     color: #e8e8e8;
     padding: 0 16px 0 0;

@@ -9,7 +9,7 @@
     "margin-right": 4,
     "modules-left": ["sway/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/record", "custom/volume"],
+    "modules-right": ["custom/record", "group/tray-drawer", "custom/volume"],
 
     "sway/workspaces": {
         "format": "{icon}",
@@ -33,8 +33,29 @@
         "interval": 1
     },
 
+    "group/tray-drawer": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 200,
+            "children-class": "tray-hidden",
+            "click-to-reveal": true,
+            "transition-left-to-right": false
+        },
+        "modules": ["custom/tray-toggle", "tray"]
+    },
+
+    "custom/tray-toggle": {
+        "format": "\uf053",
+        "tooltip": false
+    },
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 10
+    },
+
     "custom/volume": {
-        "exec": "$HOME/.local/bin/waybar-volume",
+        "exec": "$HOME/.local/bin/waybar-volume | tr -d ' '",
         "interval": 1,
         "on-click": "swaymsg exec -- ghostty --title=pulsemixer --background-opacity=0.99 -e pulsemixer",
         "tooltip": false
